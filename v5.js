@@ -69,3 +69,65 @@ const dqOriginalV5Save=v5save;v5save=function(){dqOriginalV5Save();dqScheduleSyn
 window.addEventListener('online',()=>{if(dqSyncPending)dqScheduleSync()});
 window.addEventListener('focus',()=>{let s=v5sess();if(s.access_token&&navigator.onLine&&Date.now()-dqLastSync>60000)v5cloud('sync')});
 (function(){let nav=document.querySelector('.tabs');for(let [tab,label] of [['dashboard','▦ Dashboard'],['interviews','🎯 Interviews']])if(!document.querySelector(`[data-tab="${tab}"]`)){let b=document.createElement('button');b.dataset.tab=tab;b.textContent=label;nav.appendChild(b)}render=function(){header();let root=document.getElementById('app');root.innerHTML=state.tab==='dashboard'?v5dashboard():state.tab==='interviews'?v5labPage():state.tab==='progress'?progressPage():state.tab==='home'?home():state.tab==='learn'?learnPage():state.tab==='lab'?labPage():roadmapPage();if(state.tab==='lab'||state.tab==='interviews')ensureDB().then(ok=>{let b=document.getElementById('dbStatus');if(b){b.className='feedback '+(ok?'good':'bad');b.textContent=ok?'Database ready · sample retail dataset loaded':dbError}})};go=function(tab){state.tab=tab;save();document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render()};document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));})();
+
+// V6.1: authentication-first entry and sequential lesson unlocking.
+(function(){
+  const dqRenderWithAuth = render;
+  function dqSignedIn(){ return !!v5sess().access_token; }
+  function dqLoginPage(){
+    return `<div class="card" style="max-width:520px;margin:7vh auto;padding:28px">
+      <div class="eyebrow">DATAQUEST · YOUR SQL LEARNING JOURNEY</div>
+      <h1 style="margin-top:8px">Welcome to DataQuest</h1>
+      <p class="muted">Sign in or create your account to save your learning journey and sync progress across your devices.</p>
+      <label class="sql-meta" for="sbemail">Email address</label>
+      <input id="sbemail" class="search" style="width:100%;margin:5px 0 14px" type="email" autocomplete="email" placeholder="you@example.com">
+      <label class="sql-meta" for="sbpass">Password</label>
+      <input id="sbpass" class="search" style="width:100%;margin:5px 0 16px" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+      <div class="actions"><button class="btn" onclick="v5auth('login')">Sign in</button><button class="btn secondary" onclick="v5auth('signup')">Create account</button></div>
+      <div id="v5syncmsg" class="sql-meta" style="margin-top:14px">Please sign in to begin. Your lessons and progress will be available after login.</div>
+      <p class="sql-meta" style="margin-top:16px">Your account keeps your progress separate from other learners. Use the same account on each of your devices.</p>
+    </div>`;
+  }
+  function dqNextLessonIndex(){ return lessons.findIndex(l=>!done(l.id)); }
+  function dqLessonUnlocked(id){ const i=lessons.findIndex(l=>l.id===id); return i===0 || (i>0 && done(lessons[i-1].id)); }
+  // Require an authenticated session before showing any learning area.
+  render=function(){
+    const nav=document.querySelector('.tabs');
+    const status=document.getElementById('statusPill');
+    if(!dqSignedIn()){
+      if(nav) nav.style.display='none';
+      if(status) status.textContent='SIGN IN REQUIRED';
+      const root=document.getElementById('app');
+      if(root) root.innerHTML=dqLoginPage();
+      return;
+    }
+    if(nav) nav.style.display='';
+    dqRenderWithAuth();
+  };
+  // Only the first incomplete lesson is available; earlier completed lessons remain reviewable.
+  openLesson=function(id){
+    const l=lessons.find(x=>x.id===id); if(!l)return;
+    if(!dqLessonUnlocked(id)){
+      const next=lessons[dqNextLessonIndex()];
+      const root=document.getElementById('app');
+      if(root) root.innerHTML=`<div class="card"><div class="eyebrow">TOPIC LOCKED</div><h2>${esc(l.name)}</h2><p>Complete the previous topic's theory, worked example and SQL challenge first.</p><p class="muted">Your next available topic is <b>${esc(next?.name||'the next topic')}</b>.</p><button class="btn" onclick="openLesson('${next?.id||lessons[0].id}')">Continue learning →</button><button class="btn secondary" onclick="go('learn')">View all topics</button></div>`;
+      return;
+    }
+    dqOriginalOpenLesson(id);
+  };
+  const dqOriginalOpenLesson = window.__dqOriginalOpenLesson || (window.__dqOriginalOpenLesson = (function(){
+    // Recreate the original lesson renderer without weakening the lock check.
+    return function(id){
+      const l=lessons.find(x=>x.id===id); if(!l)return;
+      currentLesson=id; state.lastLesson=id; save();
+      document.getElementById('app').innerHTML=`<button class="btn ghost" onclick="go('learn')">← All topics</button><div class="card" style="margin-top:12px"><span class="tag">STAGE ${l.stage} · ${esc(l.tag)}</span><h1>${esc(l.name)}</h1><h3>1. Understand the concept</h3><p>${esc(l.theory)}</p><div class="lesson-block"><b>2. Worked example</b><pre>${esc(l.worked)}</pre></div><div class="lesson-block real"><b>3. Where this appears in real work</b><p>${esc(l.real)}</p></div><h3>4. MySQL syntax and patterns</h3><pre>${esc(l.syntax)}</pre><div class="lesson-block"><b>5. Remember this</b><p>${esc(l.summary)}</p></div><h3>6. Your independent challenge</h3><p>${esc(l.task)}</p><p class="sql-meta">Complete the challenge by writing a query that returns the expected result. Passing it unlocks the next topic.</p><textarea id="lessonSQL" class="sql-editor" spellcheck="false" placeholder="-- Write your SQL query here..."></textarea><div class="actions"><button class="btn" onclick="checkLesson('${l.id}')">Run & check result</button><button class="btn secondary" onclick="document.getElementById('lessonSQL').value=''">Clear editor</button><button class="btn ghost" onclick="revealSolution('${l.id}')">Reveal solution</button><button class="btn ghost" onclick="go('lab')">Open full SQL Lab</button></div><div id="lessonResult"></div><div id="solutionArea"></div><div class="actions"><button class="btn secondary" onclick="prevLesson('${l.id}')">← Previous</button><button class="btn" onclick="nextLesson('${l.id}')">Next topic →</button></div></div>`;
+    };
+  })());
+  // Show locked state in the topic catalogue rather than making future topics clickable.
+  chapterCard=function(l){
+    const unlocked=dqLessonUnlocked(l.id),complete=done(l.id);
+    return `<div class="chapter" ${unlocked?`onclick="openLesson('${l.id}')"`:''} style="${unlocked?'':'opacity:.55;cursor:not-allowed'}"><div class="symbol">${complete?'✅':unlocked?'📘':'🔒'}</div><div><h3>${esc(l.name)}</h3><p>${esc(l.tag)}</p></div><div class="right">${complete?'REVIEW':unlocked?'START':'LOCKED'}</div></div>`;
+  };
+  // Refresh the auth-first screen when the script initially loads.
+  render();
+})();

@@ -49,3 +49,9 @@ V4's local progress key and embedded database key are preserved. V5 interview at
 
 EDUCATOR RESOURCES
 The roadmap retains links to MySQL's official manual, SQLBolt, ThoughtSpot/Mode SQL Tutorial, Use The Index Luke and Dataquest's SQL guide. DataQuest explanations and interview questions are original learning notes/challenges.
+
+
+V6.1 UPDATE
+- Login/sign-up is now the first screen. The app content is hidden until sign-in.
+- Lessons unlock in sequence. The next topic requires the previous topic challenge to pass.
+- Completed topics can be reviewed; future topics display as locked.
