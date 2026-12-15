@@ -1,19 +1,49 @@
-DATAQUEST MYSQL ACADEMY V4
+DATAQUEST MYSQL ACADEMY V5
 
-Install / update:
+UPDATE / INSTALL
 1. Extract this ZIP.
-2. Upload index.html, manifest.webmanifest, sw.js and icon.svg to your existing GitHub repository, replacing the previous versions.
-3. Commit changes and wait for GitHub Pages to deploy.
-4. Open the published URL once while online so the SQL engine files can be cached. Refresh or close/reopen the installed app.
+2. Upload ALL SIX files to the root of your existing GitHub repository, replacing files with the same names.
+   - index.html
+   - v5.js
+   - manifest.webmanifest
+   - sw.js
+   - icon.svg
+   - README.txt
+3. Commit changes and wait for GitHub Pages to finish deploying.
+4. Open the published app while online. If the installed app shows an old version, close it fully and reopen; on desktop use Ctrl+Shift+R.
 
-Features:
-- 30+ theory-first SQL topics, MySQL syntax, worked examples, business scenarios and independent challenges.
-- Embedded SQL Lab using SQL.js (SQLite/WASM) with sample retail tables.
-- Local execution, result grids, errors, result comparison, progress and XP.
-- Original notes with links to MySQL docs, SQLBolt, ThoughtSpot/Mode, Use The Index Luke and Dataquest.
+WHAT'S NEW IN V5
+- 150 interview-style SQL challenges: 50 Beginner, 50 Intermediate and 50 Advanced.
+- Topic filters, attempts, saved drafts, bookmarks, hidden reference solutions, result comparison and 10 XP for each question's first correct solution.
+- Personalised dashboard: questions attempted/mastered, accuracy, difficulty-wise progress and topics to revisit.
+- Optional cross-device account sync using a Supabase project owned/configured by the user. Existing local progress remains available without an account.
+- Existing V4 theory lessons, local SQL Lab and sample database retained.
 
-IMPORTANT DIALECT LIMITATION:
-The teaching dialect is MySQL 8.x. The embedded engine is SQLite/WASM, not a MySQL server. A small compatibility layer supports common MySQL functions (CONCAT, YEAR, MONTH, DAY, DATE_FORMAT, DATEDIFF, IF, IFNULL, NOW/CURDATE, and LIMIT offset,count normalization). Many common SELECT/JOIN/GROUP BY/CTE/window queries run directly. MySQL-only syntax, DDL options, stored procedures, optimizer plans, locking and engine behaviour are not fully supported. Use a real MySQL 8.x instance to verify production MySQL syntax and performance concepts.
+DATABASE / DIALECT HONESTY
+The embedded engine is SQL.js (SQLite compiled to WebAssembly), NOT a MySQL server. V4's MySQL compatibility functions remain. The interview bank focuses on MySQL concepts and uses compatible query forms where practical, but some advanced SQLite engine syntax is used to make the local exercises executable. MySQL-specific features such as stored procedures, InnoDB locks, full EXPLAIN behaviour, optimizer details and some date/window semantics must be validated on a real MySQL 8.x instance. Do not interpret the embedded engine as full MySQL compatibility.
 
-No API key or paid AI service is used. SQL execution happens locally in the browser.
-Progress and the small practice database are stored locally on each device; they do not sync between phone and PC.
+OPTIONAL CLOUD SYNC SETUP
+1. Create a Supabase project and enable email/password authentication.
+2. In Supabase SQL Editor, run:
+
+create table if not exists public.dataquest_progress (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  progress jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.dataquest_progress enable row level security;
+create policy "Users manage own progress" on public.dataquest_progress
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+3. In DataQuest Dashboard, enter your Supabase project URL and public anon/publishable key, then save.
+4. Create an account or sign in. Use Upload progress on the source device, then sign in on another device and choose Restore cloud progress.
+5. Each learner should use their own account. Cloud sync is manual (upload/restore), requires internet, and is optional. Supabase free-tier limits and availability are controlled by Supabase.
+
+SECURITY
+Only use the public anon/publishable key in this browser app. NEVER place a Supabase service-role/secret key in GitHub. Row-level security ensures each signed-in user can access only their own progress. Keep your account password private.
+
+LOCAL STORAGE
+V4's local progress key and embedded database key are preserved. V5 question attempts and bookmarks use a separate local key. Restoring cloud progress replaces the local progress on that device after confirmation. Cloud sync stores learning progress, not the browser's SQL database file; every device loads the same built-in sample dataset.
+
+EDUCATOR RESOURCES
+The V4 roadmap retains links to MySQL's official manual, SQLBolt, ThoughtSpot/Mode SQL Tutorial, Use The Index Luke and Dataquest's SQL guide. DataQuest explanations and interview questions are original summaries/challenges, not copied course transcripts.
