@@ -49,3 +49,5 @@ EDUCATOR RESOURCES
 The V4 roadmap retains links to MySQL's official manual, SQLBolt, ThoughtSpot/Mode SQL Tutorial, Use The Index Luke and Dataquest's SQL guide. DataQuest explanations and interview questions are original summaries/challenges, not copied course transcripts.
 
 V6 notes: Supabase login is mandatory. Credentials use the project URL and public publishable key in v6.js. Never add a service-role/secret key. Lesson topics unlock in sequence after a correct SQL challenge. Progress and interview practice sync automatically after changes and when connectivity returns.
+
+V6.1 HOTFIX: Defines the original V5 practice-storage key (dataquest-v5-practice-v1) used when loading interview attempts and bookmarks. Replace v6.js with this package's v6.js (or upload the complete package).
