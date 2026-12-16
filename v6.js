@@ -1,6 +1,7 @@
 /* DataQuest V6: mandatory Supabase authentication, per-account progress sync, sequential lesson unlocking. */
 const V6_SUPABASE_URL='https://qvbacxqhcwrypjlgolod.supabase.co';
 const V6_SUPABASE_KEY='sb_publishable_H3B2V_MjTXoR5hViSHNaOA_26UypK2l';
+const V5KEY='dataquest-v5-practice-v1';
 const V6_SESSION_KEY='dq-supabase-session';
 const V6_OWNER_KEY='dq-v6-owner';
 let v6SyncTimer=null, v6SyncBusy=false, v6SyncAgain=false;
